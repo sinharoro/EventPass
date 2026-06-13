@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+enum AttendanceStatus {
+  VERIFIED
+  PENDING
+}
+
+enum ClearanceStatus {
+  CLEARED
+  NOT_CLEARED
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  studentId    String    @unique
+  firstName    String
+  lastName     String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(STUDENT)
+  course       String?
+  yearLevel    String?
+  section      String?
+  profilePhoto String?
+  createdAt    DateTime  @default(now())
+  attendance   Attendance[]
+  clearance    Clearance?
+}
+
+model Event {
+  id                  Int         @id @default(autoincrement())
+  title               String
+  description         String?
+  eventDate           DateTime
+  attendanceOpen      DateTime
+  attendanceClose     DateTime
+  qrCodeToken         String      @unique @default(uuid())
+  requiredForClearance Boolean    @default(false)
+  createdAt           DateTime    @default(now())
+  attendance          Attendance[]
+}
+
+model Attendance {
+  id          Int              @id @default(autoincrement())
+  userId      Int
+  eventId     Int
+  selfiePhoto String
+  submittedAt DateTime         @default(now())
+  status      AttendanceStatus @default(PENDING)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event       Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+}
+
+model Clearance {
+  id                   Int              @id @default(autoincrement())
+  userId               Int              @unique
+  totalRequiredEvents  Int              @default(0)
+  totalAttendedEvents  Int              @default(0)
+  status               ClearanceStatus  @default(NOT_CLEARED)
+  user                 User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
